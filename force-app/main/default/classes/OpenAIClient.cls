@@ -10,6 +10,8 @@ public with sharing class OpenAIClient implements LLMClientGateway.LLMClient {
         // OpenAI chat completions:
         req.setEndpoint('callout:LLM_Provider/v1/chat/completions');
         req.setHeader('Content-Type','application/json');
+        // The default is 10 seconds, too short for a self-hosted model. 120000 is the maximum.
+        req.setTimeout(120000);
 
         // OpenAI payload (chat style). For Azure OpenAI, change "model" to your deployment name and endpoint accordingly.
         Map<String,Object> body = new Map<String,Object>{

@@ -2,27 +2,40 @@
 
 Agentforce Dynamic Action ships with a stubbed LLM client (`LLMClientGateway.StubLLMClient`) so you can run locally without network calls. To connect a real provider, implement the `LLMClientGateway.LLMClient` interface.
 
-## Quick Start with OpenAI
+## Use your own AI server
 
-The repository includes a production-ready OpenAI client:
+`OpenAIClient.cls` speaks the OpenAI Chat Completions API, so it works with Ollama, LM Studio, vLLM and OpenAI itself.
 
-1. **Deploy the Named Credential**:
-   - `force-app/main/default/namedCredentials/LLM_Provider.namedCredential-meta.xml` is configured for OpenAI
-   - In Salesforce Setup → Named Credentials → LLM_Provider, add:
-     - **Header Name**: `Authorization`
-     - **Header Value**: `Bearer YOUR_OPENAI_API_KEY`
+### What Salesforce needs
 
-2. **Register the client**:
+Apex callouts leave from Salesforce's cloud. **Salesforce cannot reach a server on your home or office network**, so `localhost` and private addresses such as `192.168.x.x` do not work. To use your own model you have to publish it:
+
+1. A **public HTTPS address** with a certificate from a publicly trusted authority, through a reverse proxy or a tunnel.
+2. **Authentication in front of it.** Model servers have none of their own, and a public address without it lets anyone use your machine. Set the matching authentication on the Named Credential in Setup.
+3. For Ollama behind a proxy or tunnel, have it send the header `Host: localhost:11434`. Ollama answers 403 to an unfamiliar host name; its FAQ shows the option for common tunnels.
+
+Prompts include your org's schema and your goal text. They travel from Salesforce to the address you configure, so this is not an air-gapped setup.
+
+These steps were not tested against a live org.
+
+### Configure
+
+1. **Deploy, then set the endpoint.** In Setup, open Named Credentials, `LLM_Provider`, and replace `https://your-llm-server.example.com` with your server's public address, without `/v1` (the client adds `/v1/chat/completions`). Redeploying this repo restores the placeholder, so change it in `force-app/main/default/namedCredentials/LLM_Provider.namedCredential-meta.xml` as well if you want it to stick.
+
+2. **Set the model** in `scripts/register-llm.apex` (default `llama3.1:8b`).
+
+3. **Register and call in the same script.** A registration lasts for one Apex transaction, so running `register-llm.apex` on its own does not affect a later run:
    ```bash
-   sf apex run -o dynamicAction -f scripts/register-llm.apex
+   mkdir -p .tmp
+   cat scripts/register-llm.apex scripts/recommend.apex > .tmp/recommend-llm.apex
+   sf apex run -o dynamicAction -f .tmp/recommend-llm.apex
    ```
-   This registers `OpenAIClient('gpt-4o-mini')` which uses the Chat Completions API.
 
-3. **Test the integration**:
-   ```bash
-   sf apex run -o dynamicAction -f scripts/recommend.apex
-   ```
-   Should now return LLM-ranked recommendations instead of heuristic-only results.
+Apex allows 120 seconds for a callout at most, so choose a model and hardware that answer within that.
+
+### OpenAI instead
+
+This sends your prompts to OpenAI and happens only if you set it up: point the Named Credential at `https://api.openai.com`, give it your API key as an `Authorization` header, and use an OpenAI model name such as `gpt-4o-mini` in `register-llm.apex`.
 
 ## OpenAI Client Implementation
 
@@ -44,7 +57,7 @@ public with sharing class OpenAIClient implements LLMClientGateway.LLMClient {
 }
 ```
 
-**Supported Models**: `gpt-4o-mini` (default, cost-effective), `gpt-4.1` (higher quality), or any OpenAI model.
+**Models**: any model your server offers. The name passed to the constructor is the one sent.
 
 **Azure OpenAI**: Update the Named Credential endpoint to your Azure resource and adjust the API path accordingly.
 
@@ -58,7 +71,7 @@ public interface LLMClient {
 
 Each request contains:
 - `prompt` – Fully rendered prompt string produced by `PromptLibrary`.
-- `model` – Default `gpt-4o-mini`; override via `constraints.put('model', 'your-model-id')`.
+- `model` – Recorded on the request. `OpenAIClient` sends the name passed to its constructor, not this field.
 - `temperature` / `maxTokens` – Tunable generation parameters.
 - `metadata` – Map containing the original goal and optional schema slice for logging/telemetry.
 

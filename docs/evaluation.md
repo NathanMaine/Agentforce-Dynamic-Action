@@ -65,9 +65,10 @@ Exercises live LLM ranking/synthesis for smoke testing.
 
 ### Setup
 
-1. **Add GitHub Secret**: `OPENAI_API_KEY` with your OpenAI API key
-2. **Named Credential**: Configure `LLM_Provider` in the org with "Authorization: Bearer YOUR_KEY" header
-3. **Run Workflow**: Trigger `eval-llm` manually or on schedule
+1. **Named Credential**: Point `LLM_Provider` at your model server or OpenAI, with its authentication (see [llm-integration.md](llm-integration.md)). The `OPENAI_API_KEY` secret in the workflow is not passed to the org
+2. **Run Workflow**: Trigger `eval-llm` manually or on schedule
+
+The workflow runs `register-llm.apex` as its own step. A registration lasts for one Apex transaction, so the tests that follow use the stub, not the model.
 
 ### Differences from Deterministic
 
@@ -88,7 +89,7 @@ Exercises live LLM ranking/synthesis for smoke testing.
 
 - **Trigger**: Manual or weekly schedule
 - **Workflow**: `.github/workflows/eval-llm.yml`
-- **Secrets**: `SFDX_AUTH_URL` and `OPENAI_API_KEY`
+- **Secrets**: `SFDX_AUTH_URL`
 - **Behavior**: Fuzzy validation, doesn't block merges
 
 ## Troubleshooting

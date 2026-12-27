@@ -79,7 +79,7 @@ Requires Node.js 18+, the Salesforce `sf` CLI, and a configured Dev Hub (`SFDX_A
    sf org assign permset -n DynamicAction_Permissions -o dynamicAction
    ```
 3. **(Optional) Register an LLM client**
-   The repository includes an OpenAI client (`OpenAIClient.cls`) ready to use. First, configure the `LLM_Provider` Named Credential in Setup with your OpenAI API key as an "Authorization: Bearer YOUR_KEY" header. Then run `sf apex run -o dynamicAction -f scripts/register-llm.apex` to register the client. Until then the stub heuristics will map common goals to example blueprints.
+   `OpenAIClient.cls` works with your own model server or with OpenAI. Follow [Use your own local AI](#use-your-own-local-ai) first. Until a client is registered the stub heuristics map common goals to example blueprints.
 4. **Generate code artifacts**
    ```bash
    mkdir -p .tmp
@@ -92,6 +92,15 @@ Requires Node.js 18+, the Salesforce `sf` CLI, and a configured Dev Hub (`SFDX_A
    ```
 
 ---
+## Use your own local AI
+
+The model is called from Salesforce's cloud, **which cannot reach a server on your home or office network**. To use your own Ollama, LM Studio or vLLM server you have to publish it at a public HTTPS address with authentication in front of it. Then:
+
+- Put that address on the `LLM_Provider` Named Credential (without `/v1`). The repo ships a placeholder, so nothing is sent anywhere until you set it.
+- Put the model name in `scripts/register-llm.apex` (default `llama3.1:8b`).
+
+Requirements, the script to run, and how to use OpenAI instead are in [docs/llm-integration.md](docs/llm-integration.md#use-your-own-ai-server). Not tested against a live org.
+
 ## End-to-End Pipeline
 
 Use `SchemaIntentPipeline` to execute the full schema → recommendation → implementation flow in one call.
@@ -315,8 +324,8 @@ This creates a scratch org, deploys code, and validates artifact generation agai
 
 For exercising LLM ranking and synthesis:
 
-1. **Configure API Key**: Add `OPENAI_API_KEY` as a GitHub secret
-2. **Register Client**: The `eval-llm` workflow registers an OpenAI client in the scratch org
+1. **Configure the endpoint**: Point the `LLM_Provider` Named Credential at your model server or OpenAI
+2. **Register Client**: A registration lasts for one Apex transaction, so the `eval-llm` workflow's separate register step does not reach its tests; they use the stub
 3. **Run Fuzzy Tests**: Uses the same harness but with live LLM calls (keeps tests fuzzy due to output variability)
 
 Review `docs/evaluation.md` for detailed setup and `goldens/tests.json` for test definitions.
@@ -331,7 +340,7 @@ Review `docs/evaluation.md` for detailed setup and `goldens/tests.json` for test
 ### Common First-Run Issues
 - **FLS/Sharing Errors**: Generated actions include guardrails but may fail if your user lacks FLS on target fields. Assign `DynamicAction_Permissions` or ensure your profile has read/write access to Opportunity/Case fields.
 - **Missing Objects**: If Opportunity or Case objects aren't available, use `config/project-scratch-def.json` which enables Sales Cloud features, or modify `includeObjects` in recommendation calls to use available objects.
-- **LLM Callouts Blocked**: Configure the `LLM_Provider` Named Credential with your OpenAI API key (add "Authorization: Bearer YOUR_KEY" header), then run `scripts/register-llm.apex` to register the OpenAI client.
+- **LLM Callouts Blocked**: Set a public HTTPS address on the `LLM_Provider` Named Credential (see [Use your own local AI](#use-your-own-local-ai)), and register the client in the same script that calls it.
 - **Deployment writes no files**: Ensure `scripts/generate.apex` completed successfully and that Node.js is installed for `scripts/deploy-artifacts.js`.
 - **Permission errors**: Run `sf org assign permset -n DynamicAction_Permissions -o <alias>` after deploying metadata.
 - **Scripts not executable**: Run `chmod +x scripts/*.sh` on Unix systems if scripts fail with "permission denied".
