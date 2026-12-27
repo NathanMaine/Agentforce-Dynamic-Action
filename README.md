@@ -10,6 +10,30 @@ The repository is ready to run with a stubbed LLM client so you can experiment o
 
 ---
 
+<!-- current-status:start -->
+## Current status
+
+Last update applied: 2026-12-27.
+
+**Changed in this update**
+
+- The endpoint and model are placeholders for your own model server, with a 120 second timeout.
+- Ranking accepts JSON wrapped in other text.
+- Updated `.gitignore`.
+
+**Checked**
+
+- The Apex files parse.
+
+**Known issues**
+
+- Salesforce cannot reach a server on a home network; your model server needs an address Salesforce can reach.
+
+**Not checked**
+
+- Not compiled or run on a Salesforce org.
+<!-- current-status:end -->
+
 ## Repository Tour
 
 | Path | Purpose |
