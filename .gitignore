@@ -21,3 +21,23 @@ coverage/
 *.zip
 node_modules/
 .tmp/
+
+# Added by repo audit
+!.env.example
+!.env.*.example
+!.env.sample
+!.env.template
+*.pem
+*.key
+Thumbs.db
+*.swp
+.claude/settings.local.json
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+/build/
+/dist/
+.next/
