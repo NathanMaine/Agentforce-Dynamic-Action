@@ -33,6 +33,8 @@ These steps were not tested against a live org.
 
 Apex allows 120 seconds for a callout at most, so choose a model and hardware that answer within that.
 
+Local models often wrap the JSON in prose or a code fence; the ranker takes the array out of the reply. If there is no usable array it logs an error and keeps the heuristic ranking.
+
 ### OpenAI instead
 
 This sends your prompts to OpenAI and happens only if you set it up: point the Named Credential at `https://api.openai.com`, give it your API key as an `Authorization` header, and use an OpenAI model name such as `gpt-4o-mini` in `register-llm.apex`.
